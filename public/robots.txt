@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /
+Sitemap: https://randy-meneses.menesesrandy.chatgpt.site/sitemap.xml

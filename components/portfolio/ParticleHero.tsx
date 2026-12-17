@@ -351,4 +351,72 @@ export function ParticleHero() {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    const rings = new TH
+    const rings = new THREE.LineSegments(buildRings(), ringMaterial);
+    group.add(rings);
+
+    const stars = new THREE.Points(buildStars(mobile ? 420 : 900), starsMaterial);
+    scene.add(stars);
+
+    const pointerTarget = new THREE.Vector2();
+    const onPointerMove = (event: PointerEvent) => {
+      pointerTarget.set((event.clientX / window.innerWidth - 0.5) * 2, -(event.clientY / window.innerHeight - 0.5) * 2);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) pointerTarget.set((touch.clientX / window.innerWidth - 0.5) * 2, -(touch.clientY / window.innerHeight - 0.5) * 2);
+    };
+
+    const resize = () => {
+      const rect = mount.getBoundingClientRect();
+      renderer.setSize(rect.width, rect.height, false);
+      camera.aspect = rect.width / Math.max(1, rect.height);
+      camera.updateProjectionMatrix();
+      uniforms.uPixelRatio.value = renderer.getPixelRatio();
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("resize", resize, { passive: true });
+    resize();
+
+    const clock = new THREE.Clock();
+    let frame = 0;
+    let elapsed = 0;
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.05);
+      if (document.hidden) return;
+      elapsed += delta;
+      uniforms.uTime.value = elapsed;
+      if (!reduceMotion) uniforms.uProgress.value = Math.min(1, elapsed / 6.0);
+      uniforms.uPointer.value.lerp(pointerTarget, 0.045);
+
+      const px = uniforms.uPointer.value.x;
+      const py = uniforms.uPointer.value.y;
+      group.rotation.y = px * 0.16 + (reduceMotion ? 0 : elapsed * 0.22);
+      group.rotation.x += ((py * 0.055) - group.rotation.x) * 0.035;
+      stars.rotation.y = elapsed * 0.004;
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("resize", resize);
+      sculpture.geometry.dispose();
+      presents.geometry.dispose();
+      rings.geometry.dispose();
+      stars.geometry.dispose();
+      particleMaterial.dispose();
+      ringMaterial.dispose();
+      starsMaterial.dispose();
+      glyphAtlas.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
+  return <div ref={mountRef} className={`particle-canvas${fallback ? " particle-canvas-fallback" : ""}`} aria-hidden="true" />;
+}
