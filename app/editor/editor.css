@@ -13,3 +13,7 @@
 .editor-actions button { border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; padding: 6px 10px; }
 .portfolio-editor button:disabled { opacity: .5; cursor: not-allowed; }
 .editor-save { margin-top: 26px; }
+
+.editor-timeline { margin-top: 16px; }
+.editor-timeline .editor-section-heading { margin-block: 4px 0; }
+.editor-timeline .editor-card { margin-bottom: 0; }

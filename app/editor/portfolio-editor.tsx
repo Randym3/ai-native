@@ -5,7 +5,7 @@ import type { Portfolio, PortfolioSnapshot } from '@/content/portfolio';
 
 type Section = keyof Portfolio;
 const projectFields = [['title', 'Project title'], ['category', 'Category'], ['description', 'Description'], ['href', 'Link URL'], ['linkLabel', 'Link text']] as const;
-const jobFields = [['company', 'Company'], ['role', 'Role'], ['dates', 'Dates'], ['description', 'Description'], ['href', 'Link URL'], ['linkLabel', 'Link text']] as const;
+const jobFields = [['company', 'Company'], ['role', 'Role (shown if no timeline)'], ['dates', 'Company dates'], ['description', 'Summary (optional)'], ['href', 'Link URL'], ['linkLabel', 'Link text']] as const;
 
 export function PortfolioEditor({ initial }: { initial: PortfolioSnapshot }) {
   const [content, setContent] = useState(initial.content);
@@ -14,14 +14,14 @@ export function PortfolioEditor({ initial }: { initial: PortfolioSnapshot }) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  function change(section: Section, index: number, key: string, value: string | boolean) {
+  function change(section: Section, index: number, key: string, value: string | boolean | string[]) {
     setContent(current => ({ ...current, [section]: current[section].map((row, i) => i === index ? { ...row, [key]: value } : row) }));
     setDirty(true);
   }
   function add(section: Section) {
     setContent(current => section === 'projects'
       ? { ...current, projects: [...current.projects, { title: '', category: '', description: '', href: '', linkLabel: '' }] }
-      : { ...current, experience: [...current.experience, { company: '', role: '', dates: '', description: '', href: '', linkLabel: '', showOnHome: true }] });
+      : { ...current, experience: [...current.experience, { company: '', role: '', dates: '', description: '', href: '', linkLabel: '', showOnHome: true, bullets: [], roles: [] }] });
     setDirty(true);
   }
   function rearrange(section: Section, index: number, step: -1 | 0 | 1) {
@@ -32,6 +32,16 @@ export function PortfolioEditor({ initial }: { initial: PortfolioSnapshot }) {
       return { ...current, [section]: items };
     });
     setDirty(true);
+  }
+  function changeRoles(jobIndex: number, update: (roles: Portfolio['experience'][number]['roles']) => Portfolio['experience'][number]['roles']) {
+    setContent(current => ({
+      ...current,
+      experience: current.experience.map((job, i) => i === jobIndex ? { ...job, roles: update(job.roles) } : job),
+    }));
+    setDirty(true);
+  }
+  function bulletLines(value: string) {
+    return value.split(/\r?\n/);
   }
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -77,12 +87,33 @@ export function PortfolioEditor({ initial }: { initial: PortfolioSnapshot }) {
                 {(section === 'projects' ? projectFields : jobFields).map(([key, label]) => <label key={key}>
                   {label}
                   {key === 'description'
-                    ? <textarea rows={3} value={String(values[key])} onChange={e => change(section, index, key, e.target.value)} required maxLength={1000}/>
+                    ? <textarea rows={3} value={String(values[key])} onChange={e => change(section, index, key, e.target.value)} required={section === 'projects'} maxLength={1000}/>
                     : <input value={String(values[key])} onChange={e => change(section, index, key, e.target.value)}
-                        required={key !== 'category' && key !== 'href' && key !== 'linkLabel'} maxLength={key === 'href' ? 800 : 120}
+                        required={key !== 'category' && key !== 'href' && key !== 'linkLabel' && key !== 'role'} maxLength={key === 'href' ? 800 : 120}
                         placeholder={key === 'href' ? 'https://… or /projects/…' : undefined}/>}
                 </label>)}
               </div>
+              {'showOnHome' in row && <div className="editor-fields editor-timeline">
+                <label>Company duties (one bullet per line)
+                  <textarea rows={3} maxLength={3900} value={row.bullets.join('\n')} onChange={e => change(section, index, 'bullets', bulletLines(e.target.value))}/>
+                </label>
+                <div className="editor-section-heading"><h3>Role timeline</h3>
+                  <button type="button" className="button" disabled={row.roles.length >= 8} onClick={() => changeRoles(index, roles => [...roles, { role: '', dates: '', bullets: [] }])}>Add timeline role</button>
+                </div>
+                {row.roles.map((role, roleIndex) => <fieldset className="editor-card" key={roleIndex}>
+                  <legend>{role.role || 'New timeline role'}</legend>
+                  <div className="editor-fields">
+                    <label>Role title<input required maxLength={120} value={role.role} onChange={e => changeRoles(index, roles => roles.map((r, i) => i === roleIndex ? { ...r, role: e.target.value } : r))}/></label>
+                    <label>Role dates (optional)<input maxLength={120} value={role.dates} onChange={e => changeRoles(index, roles => roles.map((r, i) => i === roleIndex ? { ...r, dates: e.target.value } : r))}/></label>
+                    <label>Role duties (one bullet per line)<textarea rows={3} maxLength={3900} value={role.bullets.join('\n')} onChange={e => changeRoles(index, roles => roles.map((r, i) => i === roleIndex ? { ...r, bullets: bulletLines(e.target.value) } : r))}/></label>
+                  </div>
+                  <div className="editor-actions">
+                    <button type="button" disabled={roleIndex === 0} onClick={() => changeRoles(index, roles => { const next = [...roles]; [next[roleIndex], next[roleIndex - 1]] = [next[roleIndex - 1], next[roleIndex]]; return next; })}>Move role up</button>
+                    <button type="button" disabled={roleIndex === row.roles.length - 1} onClick={() => changeRoles(index, roles => { const next = [...roles]; [next[roleIndex], next[roleIndex + 1]] = [next[roleIndex + 1], next[roleIndex]]; return next; })}>Move role down</button>
+                    <button type="button" onClick={() => changeRoles(index, roles => roles.filter((_, i) => i !== roleIndex))}>Remove timeline role</button>
+                  </div>
+                </fieldset>)}
+              </div>}
               {'showOnHome' in row && <label className="editor-check"><input type="checkbox" checked={row.showOnHome} onChange={e => change(section, index, 'showOnHome', e.target.checked)}/> Show on homepage</label>}
               <div className="editor-actions">
                 <button type="button" disabled={index === 0} onClick={() => rearrange(section, index, -1)}>Move up</button>

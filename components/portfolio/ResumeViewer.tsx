@@ -5,14 +5,14 @@ import { Download, ExternalLink, FileText, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const pdfUrl = "/resume/randy-meneses.pdf";
-const ResumeContext = createContext<((trigger: HTMLButtonElement) => void) | null>(null);
+const ResumeContext = createContext<((trigger: HTMLAnchorElement) => void) | null>(null);
 
 export function ResumeProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<HTMLAnchorElement | null>(null);
 
-  function showResume(trigger: HTMLButtonElement) {
+  function showResume(trigger: HTMLAnchorElement) {
     triggerRef.current = trigger;
     setLoaded(false);
     setOpen(true);
@@ -74,5 +74,9 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
 export function ResumeButton({ children, className }: { children: ReactNode; className?: string }) {
   const showResume = useContext(ResumeContext);
   if (!showResume) throw new Error("ResumeButton must be inside ResumeProvider");
-  return <button type="button" className={`resume-trigger ${className ?? ""}`} aria-haspopup="dialog" onClick={(event) => showResume(event.currentTarget)}>{children}</button>;
+  return <a href={pdfUrl} className={`resume-trigger ${className ?? ""}`} aria-haspopup="dialog" onClick={(event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showResume(event.currentTarget);
+  }}>{children}</a>;
 }
