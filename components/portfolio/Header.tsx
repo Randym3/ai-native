@@ -1,16 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { HomeSectionLink } from '@/components/portfolio/HomeSectionLink';
 import { ResumeButton } from '@/components/portfolio/ResumeViewer';
-import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Sun, Moon, Menu, ArrowUpRight } from 'lucide-react';
 
-const links = [['/projects', 'Projects'], ['/#experience', 'Experience'], ['/writing', 'Writing'], ['/about', 'About']];
+const links = [['experience', 'Experience'], ['work', 'Projects'], ['about', 'About']] as const;
 
 export function Header() {
-  const path = usePathname();
   const [light, setLight] = useState(false);
   useEffect(() => {
     const next = localStorage.getItem('randy-theme') === 'light';
@@ -26,14 +23,7 @@ export function Header() {
   }
 
   function navigation() {
-    return links.map(([href, label]) => {
-      const closeMenu = (event: React.MouseEvent<HTMLAnchorElement>) =>
-        event.currentTarget.closest('details')?.removeAttribute('open');
-      const current = path === href || path.startsWith(href + '/') ? 'page' : undefined;
-      return href === '/#experience'
-        ? <HomeSectionLink key={href} section="experience">{label}</HomeSectionLink>
-        : <Link key={href} href={href} prefetch aria-current={current} onClick={closeMenu}>{label}</Link>;
-    });
+    return links.map(([section, label]) => <HomeSectionLink key={section} section={section}>{label}</HomeSectionLink>);
   }
 
   return <header className="site-header"><div className="wrap nav-wrap">

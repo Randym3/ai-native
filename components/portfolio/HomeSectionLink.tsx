@@ -3,14 +3,25 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-type Section = 'top' | 'work' | 'experience';
+type Section = 'top' | 'work' | 'experience' | 'about';
 
-function jumpTo(section: Section) {
+export function CleanHomeUrl() {
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (hash === 'top' || hash === 'work' || hash === 'experience' || hash === 'about') jumpTo(hash, false);
+  }, []);
+  return null;
+}
+
+function jumpTo(section: Section, focus = true) {
   const target = document.getElementById(section);
   if (!target) return false;
   const url = new URL(window.location.href);
-  url.hash = section;
-  if (url.href !== window.location.href) window.history.pushState(window.history.state, '', url);
+  if (url.hash) {
+    url.hash = '';
+    window.history.replaceState(window.history.state, '', url);
+  }
+  if (focus) target.focus({ preventScroll: true });
   target.scrollIntoView({ block: 'start' });
   return true;
 }
